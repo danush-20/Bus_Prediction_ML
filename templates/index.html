@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Smart Bus Dispatch</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Outfit:wght@700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg: #f0f5ff;
+            --surface: #ffffff;
+            --surface2: #e8f0fe;
+            --border: #d0dff7;
+            --blue: #1a6bff;
+            --blue-dark: #0f4fd4;
+            --blue-light: #e8f0fe;
+            --blue-mid: #4d8eff;
+            --cyan: #00c2e0;
+            --cyan-light: #e0f9fd;
+            --text: #0d1f3c;
+            --text-mid: #3a5070;
+            --muted: #7a95bb;
+            --white: #ffffff;
+            --shadow-sm: 0 1px 4px rgba(26, 107, 255, 0.08);
+            --shadow-md: 0 4px 20px rgba(26, 107, 255, 0.12);
+            --shadow-lg: 0 8px 40px rgba(26, 107, 255, 0.16);
+            --radius: 14px;
+            --radius-sm: 8px;
+            --mono: "JetBrains Mono", monospace;
+            --sans: "Plus Jakarta Sans", sans-serif;
+            --display: "Outfit", sans-serif;
+        }
+
+        html {
+            font-size: 16px;
+        }
+
+        body {
+            background: var(--bg);
+            background-image:
+                radial-gradient(ellipse 80% 50% at 50% -10%, rgba(26, 107, 255, 0.10) 0%, transparent 70%),
+                radial-gradient(ellipse 40% 30% at 90% 80%, rgba(0, 194, 224, 0.08) 0%, transparent 60%);
+            color: var(--text);
+            font-family: var(--sans);
+            min-height: 100vh;
+            padding: 2.5rem 1.5rem 5rem;
+        }
+
+        /* ── Layout ── */
+        .wrapper {
+            max-width: 860px;
+            margin: 0 auto;
+        }
+
+        /* ── Header ── */
+        header {
+            display: flex;
+            align-items: center;
+            gap: 1.1rem;
+            margin-bottom: 2.5rem;
+            animation: fadeDown 0.6s cubic-bezier(.22, .68, 0, 1.2) both;
+        }
+
+        .logo {
+            width: 52px;
+            height: 52px;
+            background: linear-gradient(135deg, var(--blue) 0%, var(--cyan) 100%);
+            border-radius: 14px;
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+            box-shadow: 0 4px 16px rgba(26, 107, 255, 0.35);
+        }
+
+        .logo svg {
+            width: 28px;
+            height: 28px;
+        }
+
+        .header-text {
+            flex: 1;
+        }
+
+        header h1 {
+            font-family: var(--display);
+            font-size: 1.75rem;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            line-height: 1;
+            color: var(--text);
+            background: linear-gradient(135deg, var(--blue-dark) 0%, var(--blue) 60%, var(--cyan) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        header p {
+            font-size: 0.78rem;
+            font-family: var(--mono);
+            color: var(--muted);
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            margin-top: 4px;
+        }
+
+        .header-badge {
+            background: var(--blue-light);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 0.3rem 0.85rem;
+            font-family: var(--mono);
+            font-size: 0.68rem;
+            color: var(--blue);
+            font-weight: 500;
+            letter-spacing: 0.06em;
+            white-space: nowrap;
+        }
+
+        /* ── Card ── */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1.75rem 2rem;
+            box-shadow: var(--shadow-md);
+            animation: fadeUp 0.5s cubic-bezier(.22, .68, 0, 1.2) both;
+        }
+
+        .card+.card {
+            margin-top: 1.25rem;
+        }
+
+        .card:nth-child(2) {
+            animation-delay: 0.1s;
+        }
+
+        .card:nth-child(3) {
+            animation-delay: 0.18s;
+        }
+
+        .card:nth-child(4) {
+            animation-delay: 0.26s;
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .card-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            display: grid;
+            place-items: center;
+            background: var(--blue-light);
+            flex-shrink: 0;
+        }
+
+        .card-icon svg {
+            width: 15px;
+            height: 15px;
+        }
+
+        .card-title {
+            font-family: var(--sans);
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-mid);
+            letter-spacing: 0.02em;
+            text-transform: uppercase;
+        }
+
+        /* ── Form grid ── */
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.1rem;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.45rem;
+        }
+
+        label {
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--text-mid);
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+
+        input,
+        select {
+            background: var(--bg);
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius-sm);
+            color: var(--text);
+            font-family: var(--sans);
+            font-size: 0.9rem;
+            font-weight: 500;
+            padding: 0.65rem 0.9rem;
+            width: 100%;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            appearance: none;
+        }
+
+        input:focus,
+        select:focus {
+            border-color: var(--blue);
+            box-shadow: 0 0 0 3px rgba(26, 107, 255, 0.12);
+            background: var(--white);
+        }
+
+        .select-wrap {
+            position: relative;
+        }
+
+        .select-wrap::after {
+            content: "▾";
+            position: absolute;
+            right: 0.85rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--muted);
+            pointer-events: none;
+            font-size: 0.85rem;
+        }
+
+        /* ── Toggle pills ── */
+        .toggle-group {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .toggle-group input[type="radio"] {
+            display: none;
+        }
+
+        .toggle-group label {
+            flex: 1;
+            text-align: center;
+            padding: 0.6rem 0.5rem;
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--text-mid);
+            text-transform: none;
+            letter-spacing: 0;
+            transition: all 0.18s;
+            background: var(--bg);
+        }
+
+        .toggle-group label:hover {
+            border-color: var(--blue-mid);
+            color: var(--blue);
+        }
+
+        .toggle-group input[type="radio"]:checked+label {
+            background: linear-gradient(135deg, var(--blue) 0%, var(--blue-mid) 100%);
+            border-color: var(--blue);
+            color: var(--white);
+            box-shadow: 0 2px 10px rgba(26, 107, 255, 0.3);
+        }
+
+        /* ── Submit ── */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.55rem;
+            background: linear-gradient(135deg, var(--blue) 0%, var(--blue-mid) 100%);
+            color: var(--white);
+            font-family: var(--sans);
+            font-size: 0.9rem;
+            font-weight: 700;
+            border: none;
+            border-radius: var(--radius-sm);
+            padding: 0.75rem 1.75rem;
+            cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.2s;
+            letter-spacing: 0.01em;
+            margin-top: 0.75rem;
+            box-shadow: 0 4px 16px rgba(26, 107, 255, 0.35);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(26, 107, 255, 0.45);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        /* ── Weather ── */
+        .weather-strip {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .weather-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 0.75rem 1.1rem;
+            flex: 1;
+            min-width: 140px;
+        }
+
+        .weather-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            display: grid;
+            place-items: center;
+            font-size: 1.2rem;
+            flex-shrink: 0;
+        }
+
+        .weather-icon.temp {
+            background: linear-gradient(135deg, #fff3e0, #ffe0b2);
+        }
+
+        .weather-icon.rain {
+            background: linear-gradient(135deg, var(--cyan-light), #b3eef7);
+        }
+
+        .weather-label {
+            font-size: 0.68rem;
+            font-weight: 600;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+        }
+
+        .weather-value {
+            font-family: var(--mono);
+            font-size: 1.05rem;
+            font-weight: 500;
+            margin-top: 1px;
+        }
+
+        .weather-value.temp-val {
+            color: #e07a00;
+        }
+
+        .weather-value.rain-yes {
+            color: var(--cyan);
+        }
+
+        .weather-value.rain-no {
+            color: var(--blue);
+        }
+
+        /* ── Table ── */
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table.dispatch-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-family: var(--mono);
+            font-size: 0.8rem;
+        }
+
+        table.dispatch-table thead {
+            background: var(--blue-light);
+        }
+
+        table.dispatch-table th {
+            color: var(--blue-dark);
+            font-weight: 600;
+            text-align: left;
+            padding: 0.65rem 1rem;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            font-size: 0.67rem;
+            border-bottom: 2px solid var(--border);
+        }
+
+        table.dispatch-table th:first-child {
+            border-radius: var(--radius-sm) 0 0 0;
+        }
+
+        table.dispatch-table th:last-child {
+            border-radius: 0 var(--radius-sm) 0 0;
+        }
+
+        table.dispatch-table td {
+            padding: 0.6rem 1rem;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-mid);
+            vertical-align: middle;
+        }
+
+        table.dispatch-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        table.dispatch-table tbody tr:hover td {
+            background: var(--blue-light);
+        }
+
+        /* Hour column */
+        table.dispatch-table td:nth-child(1) {
+            color: var(--text);
+            font-weight: 500;
+        }
+
+        /* Buses column */
+        table.dispatch-table td:nth-child(3) {
+            color: var(--blue);
+            font-weight: 600;
+        }
+
+        /* ── Error ── */
+        .error-box {
+            background: #fff5f5;
+            border: 1.5px solid #fecaca;
+            border-radius: var(--radius);
+            padding: 1rem 1.25rem;
+            font-family: var(--mono);
+            font-size: 0.82rem;
+            color: #dc2626;
+            margin-top: 1.25rem;
+        }
+
+        /* ── Divider ── */
+        .divider {
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--border), transparent);
+            margin: 1.5rem 0;
+        }
+
+        /* ── Animations ── */
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(18px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeDown {
+            from {
+                opacity: 0;
+                transform: translateY(-12px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* ── Responsive ── */
+        @media (max-width: 580px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            header h1 {
+                font-size: 1.4rem;
+            }
+
+            .header-badge {
+                display: none;
+            }
+
+            .card {
+                padding: 1.25rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="wrapper">
+
+        <!-- Header -->
+        <header>
+            <div class="logo">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <rect x="2" y="6" width="20" height="12" rx="3" />
+                    <path d="M2 10h20" />
+                    <circle cx="7" cy="18" r="1.5" fill="#fff" stroke="none" />
+                    <circle cx="17" cy="18" r="1.5" fill="#fff" stroke="none" />
+                    <path d="M6 6V4M18 6V4" />
+                </svg>
+            </div>
+            <div class="header-text">
+                <h1>Smart Bus Dispatch</h1>
+                <p>Demand-driven scheduling system</p>
+            </div>
+            <div class="header-badge">AI Powered</div>
+        </header>
+
+        <!-- Form card -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <rect x="3" y="4" width="18" height="18" rx="2" />
+                        <path d="M16 2v4M8 2v4M3 10h18" />
+                    </svg>
+                </div>
+                <span class="card-title">Schedule Parameters</span>
+            </div>
+
+            <form method="post" autocomplete="off">
+                <div class="form-grid">
+
+                    <div class="form-group">
+                        <label for="route">Route</label>
+                        <div class="select-wrap">
+                            <select name="route" id="route">
+                                {% for r in routes %}
+                                <option value="{{ r }}" {% if selected.get('route')==r %}selected{% endif %}>{{ r }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="date">Date</label>
+                        <input type="date" name="date" id="date" required value="{{ selected.get('date', '') }}">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Special Event</label>
+                        <div class="toggle-group">
+                            <input type="radio" name="event" id="ev0" value="0" {% if selected.get('event', 0)|int==0
+                                %}checked{% endif %}>
+                            <label for="ev0">No Event</label>
+
+                            <input type="radio" name="event" id="ev1" value="1" {% if selected.get('event', 0)|int==1
+                                %}checked{% endif %}>
+                            <label for="ev1">Event Day</label>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="schedule">Service Window</label>
+                        <div class="select-wrap">
+                            <select name="schedule" id="schedule">
+                                <option value="morning" {% if selected.get('schedule')=='morning' %}selected{% endif %}>
+                                    06:00 – 18:00 (Morning)</option>
+                            <option value="night" {% if selected.get('schedule')=='night' %}selected{% endif %}>19:00 – 05:00 &nbsp;Night</option>
+                            </select>
+                        </div>
+                    </div>
+
+                </div>
+
+                <button type="submit" class="btn">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                        stroke-linecap="round">
+                        <path d="M5 12h14M13 6l6 6-6 6" />
+                    </svg>
+                    Generate Schedule
+                </button>
+            </form>
+        </div>
+
+        <!-- Error -->
+        {% if error %}
+        <div class="error-box">⚠ {{ error }}</div>
+        {% endif %}
+
+        {% if table %}
+
+        <!-- Weather -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2" />
+                        <circle cx="12" cy="12" r="5" />
+                    </svg>
+                </div>
+                <span class="card-title">Live Weather Conditions</span>
+            </div>
+
+            <div class="weather-strip">
+                <div class="weather-item">
+                    <div class="weather-icon temp">🌡️</div>
+                    <div>
+                        <div class="weather-label">Temperature</div>
+                        <div class="weather-value temp-val">{{ temp }} °C</div>
+                    </div>
+                </div>
+
+                <div class="weather-item">
+                    <div class="weather-icon rain">💧</div>
+                    <div>
+                        <div class="weather-label">Precipitation</div>
+                        {% if rain %}
+                        <div class="weather-value rain-yes">Raining</div>
+                        {% else %}
+                        <div class="weather-value rain-no">Clear</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dispatch table -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2" />
+                        <rect x="9" y="3" width="6" height="4" rx="1" />
+                        <path d="M9 12h6M9 16h4" />
+                    </svg>
+                </div>
+                <span class="card-title">Hourly Dispatch Schedule</span>
+            </div>
+            <div class="table-wrap">
+                {{ table | safe }}
+            </div>
+        </div>
+
+        {% endif %}
+
+    </div>
+</body>
+
+</html>
